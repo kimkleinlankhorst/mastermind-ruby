@@ -1,4 +1,4 @@
-COLORS = %w[blue green yellow red orange purple].freeze
+COLORS = %w[blue green red yellow cyan magenta].freeze
 NR_OF_GUESSES = 8
 
 require_relative 'code'
@@ -6,6 +6,7 @@ require_relative 'code'
 # Class for the actual game to be played
 class Game
   def initialize
+    @code_cracked = false
     @guesses_made = 0
     @secret_code = []
     @guessed_codes = []
@@ -20,40 +21,58 @@ class Game
   end
 
   def make_guess
-    @guesses_made += 1
-    puts "Please enter your guess, four colors seperated by a space.\nChoose from #{COLORS}"
+    print "Guess #{@guesses_made}: "
     guessed_colors = gets.chomp
+    if guessed_colors.split(' ').any? { |color| !COLORS.include?(color) }
+      puts 'INVALID INPUT, TRY AGAIN'
+      return
+    end
     guess_code = Code.new(guessed_colors)
+    @guesses_made += 1
+    puts guess_code
     @guessed_codes.append(guess_code)
-    puts "Nr of guesses made: #{@guesses_made} of 8"
     check_guess(guess_code)
   end
 
-  # NOW blue blue blue blue on blue yellow yellow blue results
-  # in 2 red AND two white, the white shouldn't show up!
   def check_guess(guess_code)
     red_pegs = 0
     white_pegs = 0
-    secret_code_not_red = secret_code.colors
+    secret_code_not_red = secret_code.colors.clone
     guess_not_red = [] # variable that contains the pins that are not right color right place
 
     guess_code.colors.each_with_index do |color, i|
       if color == secret_code.colors[i]
-        secret_code_not_red[i] = ' '
+        secret_code_not_red[i] = nil
         red_pegs += 1
       else
         guess_not_red.append(color)
       end
     end
 
-    guess_not_red.each { |c| white_pegs += 1 if secret_code_not_red.include?(c) }
+    guess_not_red.each do |c|
+      next unless (idx = secret_code_not_red.index(c))
 
-    puts "White pegs: #{white_pegs}"
-    puts "Red pegs: #{red_pegs}"
+      # if c is found in the secret code which was not right location already
+      white_pegs += 1
+      secret_code_not_red[idx] = nil # remove it so this color won't be counted again
+    end
+
+    @code_cracked = true if red_pegs == 4
+
+    puts "White pegs: #{white_pegs}    Red pegs: #{red_pegs}\n"
+  end
+
+  def play
+    set_secret_code
+    puts @secret_code
+    puts "Please enter your guess, four colors seperated by a space.\nChoose from #{COLORS}"
+
+    make_guess while @guesses_made < NR_OF_GUESSES && !@code_cracked
+    return 'YOU WON' if @code_cracked
+
+    'GAME OVER'
   end
 end
 
 game = Game.new
-game.set_secret_code
-puts game.secret_code
-game.make_guess
+puts game.play
