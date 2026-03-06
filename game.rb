@@ -12,25 +12,26 @@ class Game
     @guessed_codes = []
   end
 
-  attr_accessor :secret_code
+  attr_reader :secret_code
 
   def set_secret_code
     puts 'A secret code is set by the computer'
-    colors = "#{COLORS.sample} #{COLORS.sample} #{COLORS.sample} #{COLORS.sample}"
+    colors = Array.new(4) { COLORS.sample }
     @secret_code = Code.new(colors)
   end
 
   def make_guess
     print "Guess #{@guesses_made}: "
     guessed_colors = gets.chomp
-    if guessed_colors.split(' ').any? { |color| !COLORS.include?(color) }
+    splitted_colors = guessed_colors.split(' ')
+    if splitted_colors.any? { |color| !COLORS.include?(color) }
       puts 'INVALID INPUT, TRY AGAIN'
       return
     end
-    guess_code = Code.new(guessed_colors)
+    guess_code = Code.new(splitted_colors)
     @guesses_made += 1
     puts guess_code
-    @guessed_codes.append(guess_code)
+    @guessed_codes << guess_code
     check_guess(guess_code)
   end
 
@@ -45,7 +46,7 @@ class Game
         secret_code_not_red[i] = nil
         red_pegs += 1
       else
-        guess_not_red.append(color)
+        guess_not_red << color
       end
     end
 
@@ -64,13 +65,12 @@ class Game
 
   def play
     set_secret_code
-    puts @secret_code
     puts "Please enter your guess, four colors seperated by a space.\nChoose from #{COLORS}"
 
     make_guess while @guesses_made < NR_OF_GUESSES && !@code_cracked
     return 'YOU WON' if @code_cracked
 
-    'GAME OVER'
+    "GAME OVER... THE SECRET CODE WAS: #{secret_code}"
   end
 end
 

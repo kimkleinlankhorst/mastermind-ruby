@@ -4,8 +4,9 @@ require 'colorize'
 # by a space. Has an @colors attribute with an array with the 4 colors
 class Code
   def initialize(colors)
-    @colors = colors.split(' ')
+    @colors = colors
   end
+
   attr_reader :colors
 
   def to_s
